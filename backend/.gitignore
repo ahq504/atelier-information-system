@@ -1,0 +1,24 @@
+.idea/
+.vscode/*
+# shared debug configurations for VS Code
+!.vscode/launch.json
+.DS_Store
+
+node_modules/
+build/
+dist/
+tmp/
+temp/
+
+database/*
+!database/.gitkeep 
+
+log/*
+!log/.gitkeep 
+*.log
+
+# keep config folder with env files ONLY for demo purposes
+# config/
+.env
+.env.*
+!.env.example

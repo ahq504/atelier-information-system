@@ -1,0 +1,1795 @@
+{
+  "info": {
+    "name": "Ательє — лабораторні 4–9",
+    "description": "For a full demonstration, run the entire collection in order. Set local email and password values; the login stores a Bearer token automatically. IDs of created records stay in the run, and the final folder deletes only those records.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000/v1"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Вхід",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('Bearer token returned in data', () => {",
+              "  pm.expect(pm.response.json().data).to.match(/^Bearer [^ ]+$/i);",
+              "});",
+              "if (pm.response.code === 200) {",
+              "  pm.collectionVariables.set('token', pm.response.json().data.replace(/^(?:Bearer\\s+)+/i, ''));",
+              "  pm.variables.set('runId', String(Date.now()).slice(-9));",
+              "  pm.variables.set('testDate', new Date().toISOString().slice(0, 10));",
+              "}",
+              "else {",
+              "  pm.collectionVariables.unset('token');",
+              "  pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Без авторизації — 401",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/clients",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test('Controlled authorization error', () => pm.expect(pm.response.json().errorType).to.eql('Unauthorized'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Списки",
+      "item": [
+        {
+          "name": "Список clients",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/clients"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('data is an array', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Список employees",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/employees"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('data is an array', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Список services",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/services"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('data is an array', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Список materials",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/materials"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('data is an array', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Список orders",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/orders"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('data is an array', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Список order-materials",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/order-materials"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('data is an array', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Список fittings",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/fittings"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('data is an array', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Список appointments",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/appointments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('data is an array', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Створення і зміни тестових записів",
+      "item": [
+        {
+          "name": "clients",
+          "item": [
+            {
+              "name": "Створити clients",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/clients",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"client_name\": \"Тест інтеграції\",\n  \"client_phone\": \"+380{{runId}}\",\n  \"client_email\": \"atelier-{{runId}}@example.test\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "if (pm.response.code === 201) {",
+                      "  const data = pm.response.json().data;",
+                      "  pm.variables.set('clientsId', String(data.client_id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Переглянути clients",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/clients/{{clientsId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Оновити clients",
+              "request": {
+                "method": "PATCH",
+                "url": "{{baseUrl}}/clients/{{clientsId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"client_name\": \"Тест інтеграції оновлено\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Updated fields match the request', () => {",
+                      "  const expected = JSON.parse(pm.request.body.raw);",
+                      "  if (expected.fitting_time?.length === 5) expected.fitting_time += ':00';",
+                      "  pm.expect(pm.response.json().data).to.include(expected);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Оновити clients через PUT",
+              "request": {
+                "method": "PUT",
+                "url": "{{baseUrl}}/clients/{{clientsId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"client_name\": \"Тест інтеграції оновлено\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Updated fields match the request', () => {",
+                      "  const expected = JSON.parse(pm.request.body.raw);",
+                      "  if (expected.fitting_time?.length === 5) expected.fitting_time += ':00';",
+                      "  pm.expect(pm.response.json().data).to.include(expected);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "employees",
+          "item": [
+            {
+              "name": "Створити employees",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/employees",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"employee_name\": \"Тестовий майстер\",\n  \"employee_position\": \"майстер\",\n  \"employee_phone\": \"+381{{runId}}\",\n  \"salary\": 15000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "if (pm.response.code === 201) {",
+                      "  const data = pm.response.json().data;",
+                      "  pm.variables.set('employeesId', String(data.employee_id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Переглянути employees",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/employees/{{employeesId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Оновити employees",
+              "request": {
+                "method": "PATCH",
+                "url": "{{baseUrl}}/employees/{{employeesId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"salary\": 16000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Updated fields match the request', () => {",
+                      "  const expected = JSON.parse(pm.request.body.raw);",
+                      "  if (expected.fitting_time?.length === 5) expected.fitting_time += ':00';",
+                      "  pm.expect(pm.response.json().data).to.include(expected);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Оновити employees через PUT",
+              "request": {
+                "method": "PUT",
+                "url": "{{baseUrl}}/employees/{{employeesId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"salary\": 16000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Updated fields match the request', () => {",
+                      "  const expected = JSON.parse(pm.request.body.raw);",
+                      "  if (expected.fitting_time?.length === 5) expected.fitting_time += ':00';",
+                      "  pm.expect(pm.response.json().data).to.include(expected);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "services",
+          "item": [
+            {
+              "name": "Створити services",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/services",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"service_name\": \"Тестова послуга {{runId}}\",\n  \"service_description\": \"Перевірка API\",\n  \"service_type\": \"пошив\",\n  \"service_price\": 490\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "if (pm.response.code === 201) {",
+                      "  const data = pm.response.json().data;",
+                      "  pm.variables.set('servicesId', String(data.service_id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Переглянути services",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/services/{{servicesId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Оновити services",
+              "request": {
+                "method": "PATCH",
+                "url": "{{baseUrl}}/services/{{servicesId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"service_price\": 500\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Updated fields match the request', () => {",
+                      "  const expected = JSON.parse(pm.request.body.raw);",
+                      "  if (expected.fitting_time?.length === 5) expected.fitting_time += ':00';",
+                      "  pm.expect(pm.response.json().data).to.include(expected);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Оновити services через PUT",
+              "request": {
+                "method": "PUT",
+                "url": "{{baseUrl}}/services/{{servicesId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"service_price\": 500\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Updated fields match the request', () => {",
+                      "  const expected = JSON.parse(pm.request.body.raw);",
+                      "  if (expected.fitting_time?.length === 5) expected.fitting_time += ':00';",
+                      "  pm.expect(pm.response.json().data).to.include(expected);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "materials",
+          "item": [
+            {
+              "name": "Створити materials",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/materials",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"material_name\": \"Тестовий матеріал {{runId}}\",\n  \"material_type\": \"тканина\",\n  \"material_unit\": \"м\",\n  \"material_price\": 75,\n  \"stock\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "if (pm.response.code === 201) {",
+                      "  const data = pm.response.json().data;",
+                      "  pm.variables.set('materialsId', String(data.material_id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Переглянути materials",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/materials/{{materialsId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Оновити materials",
+              "request": {
+                "method": "PATCH",
+                "url": "{{baseUrl}}/materials/{{materialsId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"stock\": 11\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Updated fields match the request', () => {",
+                      "  const expected = JSON.parse(pm.request.body.raw);",
+                      "  if (expected.fitting_time?.length === 5) expected.fitting_time += ':00';",
+                      "  pm.expect(pm.response.json().data).to.include(expected);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Оновити materials через PUT",
+              "request": {
+                "method": "PUT",
+                "url": "{{baseUrl}}/materials/{{materialsId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"stock\": 11\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Updated fields match the request', () => {",
+                      "  const expected = JSON.parse(pm.request.body.raw);",
+                      "  if (expected.fitting_time?.length === 5) expected.fitting_time += ':00';",
+                      "  pm.expect(pm.response.json().data).to.include(expected);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "orders",
+          "item": [
+            {
+              "name": "Створити orders",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/orders",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"client_id\": {{clientsId}},\n  \"employee_id\": {{employeesId}},\n  \"service_id\": {{servicesId}},\n  \"order_date\": \"{{testDate}}\",\n  \"order_deadline\": \"{{testDate}}\",\n  \"order_status\": \"прийнято\",\n  \"order_comments\": \"Перевірка API\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "if (pm.response.code === 201) {",
+                      "  const data = pm.response.json().data;",
+                      "  pm.variables.set('ordersId', String(data.order_id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Переглянути orders",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/orders/{{ordersId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Related client, tailor and service match the created order', () => {",
+                      "  const order = pm.response.json().data;",
+                      "  pm.expect(order.client.client_id).to.eql(Number(pm.variables.get('clientsId')));",
+                      "  pm.expect(order.employee.employee_id).to.eql(Number(pm.variables.get('employeesId')));",
+                      "  pm.expect(order.service.service_id).to.eql(Number(pm.variables.get('servicesId')));",
+                      "  pm.expect(order.client.client_name).to.be.a('string');",
+                      "  pm.expect(order.employee.employee_name).to.be.a('string');",
+                      "  pm.expect(order.service.service_name).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Оновити orders",
+              "request": {
+                "method": "PATCH",
+                "url": "{{baseUrl}}/orders/{{ordersId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"order_status\": \"готово\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Updated fields match the request', () => {",
+                      "  const expected = JSON.parse(pm.request.body.raw);",
+                      "  if (expected.fitting_time?.length === 5) expected.fitting_time += ':00';",
+                      "  pm.expect(pm.response.json().data).to.include(expected);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Оновити orders через PUT",
+              "request": {
+                "method": "PUT",
+                "url": "{{baseUrl}}/orders/{{ordersId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"order_status\": \"готово\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Updated fields match the request', () => {",
+                      "  const expected = JSON.parse(pm.request.body.raw);",
+                      "  if (expected.fitting_time?.length === 5) expected.fitting_time += ':00';",
+                      "  pm.expect(pm.response.json().data).to.include(expected);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "order-materials",
+          "item": [
+            {
+              "name": "Створити order-materials",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/order-materials",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"order_id\": {{ordersId}},\n  \"material_id\": {{materialsId}},\n  \"quantity\": 2,\n  \"unit_price\": 75\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "if (pm.response.code === 201) {",
+                      "  const data = pm.response.json().data;",
+                      "  pm.variables.set('order-materialsId', String(data.order_id + '-' + data.material_id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Переглянути order-materials",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/order-materials/{{order-materialsId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Оновити order-materials",
+              "request": {
+                "method": "PATCH",
+                "url": "{{baseUrl}}/order-materials/{{order-materialsId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quantity\": 3\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Updated fields match the request', () => {",
+                      "  const expected = JSON.parse(pm.request.body.raw);",
+                      "  if (expected.fitting_time?.length === 5) expected.fitting_time += ':00';",
+                      "  pm.expect(pm.response.json().data).to.include(expected);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Оновити order-materials через PUT",
+              "request": {
+                "method": "PUT",
+                "url": "{{baseUrl}}/order-materials/{{order-materialsId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quantity\": 3\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Updated fields match the request', () => {",
+                      "  const expected = JSON.parse(pm.request.body.raw);",
+                      "  if (expected.fitting_time?.length === 5) expected.fitting_time += ':00';",
+                      "  pm.expect(pm.response.json().data).to.include(expected);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "fittings",
+          "item": [
+            {
+              "name": "Створити fittings",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/fittings",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"order_id\": {{ordersId}},\n  \"employee_id\": {{employeesId}},\n  \"fitting_date\": \"{{testDate}}\",\n  \"fitting_time\": \"10:30\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "if (pm.response.code === 201) {",
+                      "  const data = pm.response.json().data;",
+                      "  pm.variables.set('fittingsId', String(data.fitting_id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Переглянути fittings",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/fittings/{{fittingsId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Оновити fittings",
+              "request": {
+                "method": "PATCH",
+                "url": "{{baseUrl}}/fittings/{{fittingsId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fitting_time\": \"11:30\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Updated fields match the request', () => {",
+                      "  const expected = JSON.parse(pm.request.body.raw);",
+                      "  if (expected.fitting_time?.length === 5) expected.fitting_time += ':00';",
+                      "  pm.expect(pm.response.json().data).to.include(expected);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Оновити fittings через PUT",
+              "request": {
+                "method": "PUT",
+                "url": "{{baseUrl}}/fittings/{{fittingsId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fitting_time\": \"11:30\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Updated fields match the request', () => {",
+                      "  const expected = JSON.parse(pm.request.body.raw);",
+                      "  if (expected.fitting_time?.length === 5) expected.fitting_time += ':00';",
+                      "  pm.expect(pm.response.json().data).to.include(expected);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "appointments",
+          "item": [
+            {
+              "name": "Створити appointments",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/appointments",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"client_id\": {{clientsId}},\n  \"appointment_date\": \"{{testDate}}\",\n  \"appointment_time\": \"09:00\",\n  \"appointment_status\": \"заплановано\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "if (pm.response.code === 201) {",
+                      "  const data = pm.response.json().data;",
+                      "  pm.variables.set('appointmentsId', String(data.appointment_id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Переглянути appointments",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/appointments/{{appointmentsId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Оновити appointments",
+              "request": {
+                "method": "PATCH",
+                "url": "{{baseUrl}}/appointments/{{appointmentsId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"appointment_status\": \"підтверджено\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Updated fields match the request', () => {",
+                      "  const expected = JSON.parse(pm.request.body.raw);",
+                      "  if (expected.fitting_time?.length === 5) expected.fitting_time += ':00';",
+                      "  pm.expect(pm.response.json().data).to.include(expected);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Оновити appointments через PUT",
+              "request": {
+                "method": "PUT",
+                "url": "{{baseUrl}}/appointments/{{appointmentsId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"appointment_status\": \"підтверджено\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Updated fields match the request', () => {",
+                      "  const expected = JSON.parse(pm.request.body.raw);",
+                      "  if (expected.fitting_time?.length === 5) expected.fitting_time += ':00';",
+                      "  pm.expect(pm.response.json().data).to.include(expected);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Звіти й валідація",
+      "item": [
+        {
+          "name": "Витратні матеріали",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/materials?clientId={{clientsId}}&date={{testDate}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('One material expense totaling 225', () => {",
+                  "  const rows = pm.response.json().data;",
+                  "  pm.expect(rows).to.have.lengthOf(1);",
+                  "  pm.expect(Number(rows[0].total)).to.eql(225);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Замовлення на пошив",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/workload"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('New tailor has one sewing order', () => {",
+                  "  const tailor = pm.response.json().data.find(row => row.employee_id === Number(pm.variables.get('employeesId')));",
+                  "  pm.expect(tailor.order_count).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Примірки",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/fittings?clientId={{clientsId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Appointment time reflects edited fitting', () => {",
+                  "  const rows = pm.response.json().data;",
+                  "  pm.expect(rows).to.have.lengthOf(1);",
+                  "  pm.expect(rows[0].fitting_time).to.eql('11:30:00');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Невалідний клієнт",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/clients",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_name\": \"\",\n  \"client_email\": \"bad\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test('Controlled validation error', () => pm.expect(pm.response.json().errorType).to.eql('Validation'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Некоректна дата звіту",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/materials?clientId={{clientsId}}&date=2026-02-31"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test('Controlled validation error', () => pm.expect(pm.response.json().errorType).to.eql('Validation'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Видалення тестових записів",
+      "item": [
+        {
+          "name": "Видалити appointments",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/appointments/{{appointmentsId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test('No response body', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити видалення appointments",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/appointments/{{appointmentsId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Видалити fittings",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/fittings/{{fittingsId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test('No response body', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити видалення fittings",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/fittings/{{fittingsId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Видалити order-materials",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/order-materials/{{order-materialsId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test('No response body', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити видалення order-materials",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/order-materials/{{order-materialsId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Видалити orders",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/orders/{{ordersId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test('No response body', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити видалення orders",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/orders/{{ordersId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Видалити materials",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/materials/{{materialsId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test('No response body', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити видалення materials",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/materials/{{materialsId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Видалити services",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/services/{{servicesId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test('No response body', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити видалення services",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/services/{{servicesId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Видалити employees",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/employees/{{employeesId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test('No response body', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити видалення employees",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/employees/{{employeesId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Видалити clients",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/clients/{{clientsId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test('No response body', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити видалення clients",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/clients/{{clientsId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
