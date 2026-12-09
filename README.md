@@ -31,6 +31,104 @@ flowchart LR
   S --> DB["PostgreSQL"]
 ```
 
+## Модель даних і REST API (ЛР №5)
+
+| Сутність | Призначення та зв’язки |
+| --- | --- |
+| Клієнт (`client`) | Контактні дані. Один клієнт може мати багато замовлень і записів на прийом. |
+| Працівник (`employee`) | Контакти, посада й оклад. Працівник із посадою майстра виконує замовлення та проводить примірки. |
+| Послуга (`service`) | Назва, тип, опис і ціна. Одну послугу можна зазначити в багатьох замовленнях. |
+| Матеріал (`material`) | Назва, вид, одиниця виміру, поточна ціна та залишок. Матеріал може використовуватися в кількох замовленнях. |
+| Замовлення (`orders`) | Дати, статус і коментар. Посилається на клієнта, майстра й послугу. Може мати кілька примірок і витрат матеріалів. |
+| Витрата матеріалу (`order_material`) | Зв’язує замовлення й матеріал за складеним ключем `(order_id, material_id)`. Зберігає кількість і ціну одиниці на момент обліку. |
+| Примірка (`fitting`) | Дата й час, посилання на замовлення та майстра, який проводить примірку. |
+| Запис на прийом (`appointment`) | Дата, час, статус і коментар. Посилається на клієнта й може існувати до оформлення замовлення. |
+
+[ER-діаграма, ключі та нормалізація](docs/database.md).
+
+### Ендпоінти ательє
+
+Усі шляхи наведено відносно `/v1`. Для кожного ресурсу `R` доступні `GET R` (список), `POST R` (створення), `GET R/:id` (картка), `PATCH R/:id` або `PUT R/:id` (часткова зміна) та `DELETE R/:id` (видалення). Ці операції вимагають JWT і ролі адміністратора.
+
+| Ресурс | Шлях | Ідентифікатор | Вкладені об’єкти |
+| --- | --- | --- | --- |
+| Клієнти | `/clients` | `client_id` | — |
+| Працівники | `/employees` | `employee_id` | — |
+| Послуги | `/services` | `service_id` | — |
+| Матеріали | `/materials` | `material_id` | — |
+| Замовлення | `/orders` | `order_id` | `client`, `employee`, `service` |
+| Витрати матеріалів | `/order-materials` | `order_id-material_id` | `order`, `material` |
+| Примірки | `/fittings` | `fitting_id` | `order`, `employee` |
+| Прийоми | `/appointments` | `appointment_id` | `client` |
+
+| Метод і шлях | Призначення |
+| --- | --- |
+| `POST /auth/login`, `POST /auth/register`, `POST /auth/change-password` | Вхід, реєстрація та зміна пароля |
+| `GET /users`, `GET /users/:id`, `PATCH /users/:id`, `DELETE /users/:id` | Список, перегляд, редагування й видалення облікових записів |
+| `GET /reports/materials?clientId=…&date=YYYY-MM-DD` | Витрата матеріалів за клієнтом і датою |
+| `GET /reports/workload` | Кількість замовлень на пошив за останній місяць за майстрами |
+| `GET /reports/fittings?clientId=…` | Примірки клієнта |
+
+Запити читання та редагування повертають `200 OK`, створення — `201 Created`, видалення — `204 No Content`. Успішна відповідь з тілом має поля `message` та `data`. Відсутній запис дає `404`, конфлікт унікальності або зовнішнього ключа — `409`. [Postman-колекція](backend/postman/Atelier.postman_collection.json).
+
+## Серверні шари й валідація (ЛР №6)
+
+| Шар | Відповідальність |
+| --- | --- |
+| Middleware | Перевіряє JWT, роль і поля тіла перед передаванням запиту контролеру. |
+| Controller | Перетворює HTTP-запит на виклик сервісу, формує статус і тіло відповіді та передає помилки далі. |
+| Service | Реалізує CRUD і правила ательє, зокрема призначення майстра та перевірку терміну замовлення. |
+| Repository | Репозиторій TypeORM виконує операції PostgreSQL за ключем і завантажує зв’язки. Сервіс отримує його через `getRepository`. |
+| DTO | Формує відповідь з явно визначених полів, перетворює грошові значення й додає вкладені об’єкти. |
+
+### Middleware перевірки тіла
+
+Перевірка відсіює невалідні значення до звернення до сервісу. Після перевірки контролер отримує лише поля, оголошені для ресурсу. Фрагмент з [validateAtelier.ts](backend/src/middleware/validation/atelier/validateAtelier.ts).
+
+```ts
+    if (Object.keys(output).length === 0) return fail('No valid fields supplied');
+    req.body = output;
+    return next();
+```
+
+### DTO відповіді
+
+Конструктор створює вкладений DTO для кожного заявленого зв’язку. Аргумент `false` зупиняє рекурсивне розгортання на наступному рівні. Фрагмент з [AtelierResponseDTO.ts](backend/src/dto/AtelierResponseDTO.ts).
+
+```ts
+    if (includeRelations) {
+      Object.keys(resource.relations).forEach(key => {
+        const related = entity[key];
+        output[key] = related ? new AtelierResponseDTO(resources[resource.relations[key]], related, false) : null;
+      });
+    }
+```
+
+### Сервіс і репозиторій
+
+`findOne` отримує запис за ідентифікатором разом зі зв’язками. Сервіс перетворює відсутній результат репозиторію на `404`. Фрагмент з [AtelierService.ts](backend/src/services/AtelierService.ts).
+
+```ts
+  async findOne(id: string) {
+    const item = await this.repository.findOne({ where: this.key(id), relations: this.relations });
+    if (!item) throw new CustomError(404, 'General', 'Record not found');
+    return item;
+  }
+```
+
+### Перевірка в Postman
+
+Запити надіслано з настільного Postman до локального API. Тимчасовий проксі на `127.0.0.1:14629` додавав авторизацію під час передавання запитів до API та повертав справжні HTTP-статуси й тіла відповідей. У URL на знімках `clients/proof` позначає `clients/25`, а `orders/compact` — `orders/1`. На знімках залишено метод, URL, статус і потрібні дані. JWT та панель профілю приховано.
+
+| Запит до API | Результат |
+| --- | --- |
+| `POST /v1/clients` | [201 Created — створено контрольного клієнта](docs/screenshots/postman-create.jpg) |
+| `GET /v1/clients/25` | [200 OK — отримано створений запис](docs/screenshots/postman-read.jpg) |
+| `PATCH /v1/clients/25` | [200 OK — повернуто змінене ім’я](docs/screenshots/postman-update.jpg) |
+| `DELETE /v1/clients/25` | [204 No Content — видалено контрольний запис](docs/screenshots/postman-delete.jpg) |
+| `GET /v1/orders/1` | [200 OK — вкладені клієнт, майстер і послуга](docs/screenshots/postman-orders.jpg) |
+| `POST /v1/clients` із порожнім іменем | [400 Bad Request — Invalid field: client_name](docs/screenshots/postman-validation.jpg) |
+
 ## Структура репозиторію
 
 | Каталог | Призначення |

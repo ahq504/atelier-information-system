@@ -61,6 +61,8 @@ flowchart LR
 
 Перевірено `POST /v1/clients` з валідними іменем, телефоном та email, відповідь `201`. Тіло `{"client_name":"","client_email":"bad"}` дало `400`. Контрольний клієнт видалений після тесту.
 
+[Скриншоти CRUD, вкладених даних та помилки 400 у Postman](../README.md#перевірка-в-postman).
+
 ## №7. Frontend і HMR
 
 Збережено основу React 19/Vite 8 із TanStack Router та Tailwind CSS. Головний маршрут показує статистику клієнтів, замовлень, записів на прийом і примірок. Дії з огляду ведуть до списків або форми створення замовлення.
@@ -75,19 +77,85 @@ flowchart LR
 
 [React Hook Form](../frontend/src/features/atelier/RecordForm.tsx) використовує `zodResolver(recordSchema(entity))`. [Схема Zod](../frontend/src/features/atelier/validation.ts) перевіряє довжину полів, email, дати, суми та вибір зі списків. Наприклад, якщо `order_deadline < order_date`, помилка прив’язується до `order_deadline`. У формі замовлення клієнта, майстра й послугу обирають за підписами, отриманими від API.
 
+### Конфігурація Axios
+
+Клієнт використовує `VITE_API_URL` і додає `/v1`, якщо суфікса ще немає. Перехоплювач запиту додає заголовок авторизації з поточного сеансу. Фрагмент з [api.ts](../frontend/src/common/api.ts).
+
 ```ts
-// Axios повертає відповідь, а API вкладає записи у поле data.
-const rows = (await api.get<ApiResponse<Row[]>>("/clients")).data.data;
+const configuredUrl = (import.meta.env["VITE_API_URL"] || "http://localhost:4000").replace(/\/+$/, "");
+const requestSessions = new WeakMap<InternalAxiosRequestConfig, number>();
 
-// Хук компонента додає ключ кешу та керує станами запиту.
-const clients = useClients();
-
-// Схема форми керує повідомленнями про помилки React Hook Form.
-const form = useForm<Values>({
-  defaultValues: defaults,
-  resolver: zodResolver(recordSchema(entity)),
+export const api = axios.create({
+  baseURL: configuredUrl.endsWith("/v1") ? configuredUrl : `${configuredUrl}/v1`,
+  timeout: 10000,
 });
 ```
+
+```ts
+api.interceptors.request.use((config) => {
+  const { token, session } = useSession.getState();
+  if (token && config.url !== "/auth/login") {
+    config.headers.set("Authorization", `Bearer ${token}`);
+    requestSessions.set(config, session);
+  }
+  return config;
+});
+```
+
+### Запити і мутації TanStack Query
+
+Ключ списку містить назву ресурсу, а функція запиту повертає `data` з оболонки API та приймає сигнал скасування. Створення й редагування повторно використовують один хук. Після успіху він інвалідує предметні запити, оскільки назва пов’язаної сутності могла змінитися. Фрагменти з [queries.ts](../frontend/src/features/atelier/queries.ts).
+
+```ts
+export const listOptions = (path: Resource) => queryOptions({
+  queryKey: ["atelier", path, "list"],
+  queryFn: async ({ signal }) => (await api.get<ApiResponse<Row[]>>(`/${path}`, { signal })).data.data,
+});
+
+export function useRecords(path: Resource) {
+  return useQuery(listOptions(path));
+}
+```
+
+```ts
+  const save = useMutation({
+    mutationFn: async ({ id, data }: { id?: string; data: Payload }) => {
+      const response = id
+        ? await api.patch<ApiResponse<Row>>(`/${path}/${id}`, data)
+        : await api.post<ApiResponse<Row>>(`/${path}`, data);
+      return response.data.data;
+    },
+    onSuccess: refresh,
+  });
+```
+
+### Схема Zod
+
+Схема складається з правил полів конкретної сутності. Додаткова перевірка порівнює дати замовлення й прив’язує помилку до поля терміну. Форма підключає схему через `zodResolver`. Фрагмент з [validation.ts](../frontend/src/features/atelier/validation.ts).
+
+```ts
+export function recordSchema(entity: Entity) {
+  const shape: Record<string, z.ZodType<string, string>> = {};
+  for (const field of entity.fields) shape[field.name] = rule(field);
+  return z.object(shape).superRefine((values, ctx) => {
+    const date = values["order_date"];
+    const deadline = values["order_deadline"];
+    if (entity.path === "orders" && date && deadline && deadline < date) {
+      ctx.addIssue({ code: "custom", path: ["order_deadline"], message: "Термін не може передувати даті прийняття." });
+    }
+  });
+}
+```
+
+### Рішення і проблеми під час розробки
+
+| Проблема | Реалізація |
+| --- | --- |
+| Локальний URL API міг містити `/v1` або лише адресу сервера. | Конфігурація видаляє кінцеві слеші та додає префікс один раз. |
+| API повертає токен із префіксом `Bearer`, який легко продублювати. | Сховище сеансу нормалізує токен, а Axios формує заголовок. Відповідь `401` завершує лише відповідний сеанс. |
+| Вкладені назви можуть застаріти в кеші після зміни довідника. | Успішні мутації інвалідують усі предметні запити. |
+| Форма передає рядки, а API очікує числові ключі й суми. | `toPayload` перетворює поля перед відправленням, підтримує десяткову кому та оминає незмінні частини складеного ключа. |
+| Помилку терміну потрібно показати біля відповідного поля. | Zod перевіряє пару дат до відправлення, сервер повторно перевіряє правило незалежно від форми. |
 
 ## Звіти
 
